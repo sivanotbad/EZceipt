@@ -1,85 +1,76 @@
-# EZceipt — Multilingual Receipt & Expense Agent
+# EZceipt — Multilingual Receipt & Expense Agent (Streamlit)
 
-**EZceipt** is a production-ready AI Expense & Receipt Agent built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, **Google Gemini 2.5 Flash (`@google/genai`)**, and the **Frankfurter FX API**.
-
----
-
-## The Problem
-
-Finance teams and travelers deal with receipts in multiple languages, currencies, and varying print quality. Naive LLM wrappers often:
-- **Hallucinate missing numbers** on blurry or cropped receipts.
-- **Miscompute currency conversions** using LLM arithmetic instead of historical market rates.
-- **Miss duplicate submissions, math mismatches, or policy violations** across a batch.
-
-**EZceipt** separates **AI perception** from **deterministic financial logic**:
-1. **Gemini 2.5 Flash Structured Outputs** extracts fields and per-field confidence (`high`, `medium`, `low`) with strict instructions to return `null` rather than guess illegible values.
-2. **Deterministic TypeScript Engines** handle historical FX conversion (Frankfurter API), SHA-256 + signature deduplication, math verification, policy enforcement, and CSV/PDF reporting.
+**EZceipt** is a production-ready AI Expense & Receipt Agent built with **Python**, **Streamlit**, **Google Gemini 2.5 Flash (`google-genai`)**, **Pydantic v2**, and the **Frankfurter FX API**, structured for zero-friction deployment on **Streamlit Community Cloud**.
 
 ---
 
 ## Architecture
 
 ```text
-app/
-├── api/
-│   ├── parse-receipt/route.ts   # Gemini 2.5 Flash multimodal structured extraction
-│   └── chat/route.ts            # Grounded Spending Q&A with [R#] citations
-├── layout.tsx                   # EZceipt metadata & global layout
-└── page.tsx                     # Main interactive dashboard
-components/
-├── KpiCharts.tsx                # 4 KPI cards + Spend by Category & Week bar charts
-├── ReceiptCard.tsx              # Human-in-the-loop editable card + confidence colors
-└── SpendingChat.tsx             # Grounded Q&A drawer with clickable [R#] pills
-lib/
-├── fx.ts                        # Frankfurter API historical FX + JS multiplication
-├── validator.ts                 # Batch duplicate, math, readability & policy checks
-└── exporter.ts                  # Branded ezceipt-report.csv & ezceipt-report.pdf
-types/
-└── receipt.ts                   # ReceiptData, SpendingPolicy, ConfidenceLevel types
+app.py                          # Main Streamlit dashboard & Grounded Spending Q&A
+ezceipt_core/
+├── models.py                   # Pydantic v2 schemas (ReceiptExtraction, ReceiptRecord, SpendingPolicy)
+├── gemini_client.py            # Gemini 2.5 Flash Structured Outputs & grounded Q&A
+├── fx_engine.py                # Deterministic historical FX via Frankfurter API
+├── validator.py                # Batch SHA-256 deduplication, math, readability & policy checks
+└── exporter.py                 # CSV (pandas) & PDF (fpdf2) report generators
 scripts/
-└── generate-samples.mjs         # Generates 5 PNG test receipts in public/samples/
+└── generate_samples.py         # Generates 5 PNG test receipts in samples/ using Pillow
+samples/                        # 5 pre-generated PNG test receipts
+requirements.txt                # Pure Python dependencies (zero system packages)
+.streamlit/config.toml          # Clean light theme for Streamlit Community Cloud
 ```
 
 ---
 
 ## Local Setup
 
-1. **Install dependencies**
+1. **Create a virtual environment & install dependencies**
    ```bash
-   npm install
+   python -m venv .venv
+   # Windows:
+   .venv\Scripts\activate
+   # macOS/Linux:
+   source .venv/bin/activate
+
+   pip install -r requirements.txt
    ```
 
-2. **Configure environment variables**
-   Copy `.env.example` to `.env.local` and add your Gemini API key:
-   ```bash
-   cp .env.example .env.local
+2. **Configure `GEMINI_API_KEY`**
+   Add your key to `.streamlit/secrets.toml` (recommended for Streamlit):
+   ```toml
+   GEMINI_API_KEY = "your_key_here"
    ```
-   ```env
-   GEMINI_API_KEY=your_key_here
-   ```
+   Or set `GEMINI_API_KEY` in `.env.local` or your environment variables.
 
-3. **Run the development server**
+3. **Run the app**
    ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-4. **Production build**
-   ```bash
-   npm run build
-   npm start
+   streamlit run app.py
    ```
 
 ---
 
-## Sample Test Receipts (`public/samples/`)
+## Deploy on Streamlit Community Cloud
 
-Click **"Load Sample Receipts"** in the dashboard to test all 5 scenarios at once (or regenerate them anytime with `node scripts/generate-samples.mjs`):
+1. Push this repository to GitHub.
+2. Go to [share.streamlit.io](https://share.streamlit.io) and click **New app**.
+3. Select your repository, branch, and set **Main file path** to `app.py`.
+4. Open **Advanced settings → Secrets** and add:
+   ```toml
+   GEMINI_API_KEY = "your_key_here"
+   ```
+5. Click **Deploy** — `requirements.txt` contains only pure-Python wheels, so deployment requires zero `packages.txt` system dependencies.
+
+---
+
+## Sample Test Receipts (`samples/`)
+
+Click **"✨ Load Sample Receipts"** in the dashboard to test all 5 scenarios (or regenerate them anytime with `python scripts/generate_samples.py`):
 
 | File | Scenario | Expected Behavior |
 | --- | --- | --- |
-| `01_bistro_paris_eur.png` | French café receipt (`Le Petit Bistro`, `2026-11-18`, `48.50 EUR`, includes `Vin Rouge`) | Extracts French items, converts EUR → target currency using historical rate, flags `policy_violation` for restricted keyword (`wine`). |
-| `02_tokyo_shinkansen_jpy.png` | Japanese rail receipt (`JR Central Shinkansen`, `2026-11-20`, `14170 JPY`) | Extracts JPY travel expense and converts to target currency via Frankfurter API. |
-| `03_blurry_damaged_receipt.png` | Low-contrast, blurred, cropped receipt | Sets `isUnreadable: true`, leaves missing fields `null` with `low` confidence, flags `unreadable` and `missing_fields`. |
-| `04_bistro_paris_duplicate.png` | Byte-for-byte copy of #1 | Triggers `duplicate` flag via browser SHA-256 hash match. |
+| `01_bistro_paris_eur.png` | French café receipt (`Le Petit Bistro`, `2026-11-18`, `48.50 EUR`, includes `Vin Rouge`) | Extracts French items, converts EUR → target currency, flags `policy_violation` for restricted keyword (`wine`). |
+| `02_tokyo_shinkansen_jpy.png` | Japanese rail receipt (`JR Central Shinkansen`, `2026-11-20`, `14170 JPY`) | Extracts JPY travel expense and converts via Frankfurter historical FX. |
+| `03_blurry_damaged_receipt.png` | Low-contrast, blurred, cropped receipt | Sets `is_unreadable: true`, leaves missing fields `null` with `low` confidence, flags `unreadable` & `missing_fields`. |
+| `04_bistro_paris_duplicate.png` | Byte-for-byte copy of #1 | Triggers `duplicate` flag via SHA-256 hash match. |
 | `05_hardware_math_error.png` | `100.00` subtotal + `8.00` tax, printed total `125.00 USD` | Triggers `math_mismatch` flag (`108.00 != 125.00`). |
