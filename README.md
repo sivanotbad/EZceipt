@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # EZceipt — Multilingual Receipt & Expense Agent (Streamlit)
 
 **EZceipt** is a production-ready AI Expense & Receipt Agent built with **Python**, **Streamlit**, **Google Gemini 2.5 Flash (`google-genai`)**, **Pydantic v2**, and the **Frankfurter FX API**, structured for zero-friction deployment on **Streamlit Community Cloud**.
@@ -74,3 +75,6 @@ Click **"✨ Load Sample Receipts"** in the dashboard to test all 5 scenarios (o
 | `03_blurry_damaged_receipt.png` | Low-contrast, blurred, cropped receipt | Sets `is_unreadable: true`, leaves missing fields `null` with `low` confidence, flags `unreadable` & `missing_fields`. |
 | `04_bistro_paris_duplicate.png` | Byte-for-byte copy of #1 | Triggers `duplicate` flag via SHA-256 hash match. |
 | `05_hardware_math_error.png` | `100.00` subtotal + `8.00` tax, printed total `125.00 USD` | Triggers `math_mismatch` flag (`108.00 != 125.00`). |
+=======
+# EZceipt
+>>>>>>> 73cfa0c9469d1076d6a1a8111b212d0efa12bc6d
